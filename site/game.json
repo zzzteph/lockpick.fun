@@ -1,0 +1,30 @@
+{
+  "name": "SHEAR LINE",
+  "tagline": "Pick simulated locks: hold tension, find the binding pin, lift it to the shear line.",
+  "description": [
+    "SHEAR LINE is a lockpicking simulator. Each lock is drawn in cutaway and simulated: pins, springs, a plug and a tension wrench. Hold the wrench, find the pin the plug is binding, and lift it until it sets at the shear line. Set every pin and the plug turns.",
+    "There is no dice roll behind any of it. A spool gives you a false set, and a pin pushed too far oversets. Training colours the pins and shows which one is binding. Normal shows the same lock without the hints. Each open is ranked against the lock's par time, and there are 10 trophies and two themes."
+  ],
+  "features": [
+    "27 locks: 21 pin tumblers, 3 combination locks and 3 disc detainers",
+    "Spools, serrated pins, mushrooms and T-pins in the harder pin locks",
+    "A tutorial of 10 short lessons",
+    "Lock Blitz: 5 minutes to open as many locks as you can",
+    "A snap gun that works on 6 of the plain pin locks",
+    "A lock editor, with codes for sharing the locks you build"
+  ],
+  "controls": [
+    ["Q (hold)", "Tension wrench"],
+    ["← →", "Move the pick"],
+    ["Space (hold)", "Lift the pin, or turn the disc"],
+    ["1 to 0", "Wrench pressure"],
+    ["C (hold)", "Ease the plug back"],
+    ["R", "Restart"],
+    ["Esc", "Pause"],
+    ["Mouse", "Point to move the pick, hold a button over the lock for the wrench"],
+    ["Touch", "Tap a pin, drag up to lift; the slider on the left edge is the wrench"],
+    ["Controller", "Right trigger for the wrench, A to lift"]
+  ],
+  "platforms": ["web", "windows", "linux"],
+  "accent": "#d98324"
+}

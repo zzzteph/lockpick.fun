@@ -54,6 +54,9 @@ There is a Feedback button in the game. You can also
 - `old/` is the first version, written in TypeScript. It is not developed anymore but still runs
   at [lockpick.fun/classic](https://lockpick.fun/classic/). See [old/README.md](old/README.md).
 - `.github/workflows/deploy.yml` runs the tests and publishes the site on every push to `main`.
+- `site/` is the game's store page material (`game.json`, the icon, the screenshots), read from
+  each release's tag. `tools/store_shots.sh` retakes the screenshots from the game itself: it plays
+  each shot through the real app and needs Godot 4.7.2 and a display (or `xvfb-run`).
 
 To run from source you need Godot 4.7.2:
 

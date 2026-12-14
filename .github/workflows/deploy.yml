@@ -2,6 +2,8 @@
 #
 # What is published: the game (`src/`, a Godot project, exported for the web) at the root of the
 # site, and the original browser version (`old/`, built into `old/dist/`) beside it at /classic/.
+# The site is put together in `_site/`. `site/` (no underscore) is something else: the store
+# page's material, committed, which neither the site nor the web zip carries.
 #
 # A note on the paragraph below and on the D-numbers further down: they are the history of the
 # browser version's deploy, from when it was the whole repository.
@@ -98,12 +100,12 @@ jobs:
         run: |
           set -euo pipefail
           GODOT=~/godot/Godot_v${GODOT_VERSION}_linux.x86_64
-          mkdir -p site
-          "$GODOT" --headless --path src --export-release Web "$PWD/site/index.html"
-          test -f site/index.html
-          test -f site/index.js
-          test -f site/index.wasm
-          test -f site/index.pck
+          mkdir -p _site
+          "$GODOT" --headless --path src --export-release Web "$PWD/_site/index.html"
+          test -f _site/index.html
+          test -f _site/index.js
+          test -f _site/index.wasm
+          test -f _site/index.pck
 
       # The same game for the desktop, one zip each, named for the game's version (config/version
       # in src/project.godot), plus the web build zipped on its own: what the release carries.
@@ -124,8 +126,8 @@ jobs:
           chmod +x desktop/linux/ShearLine.x86_64
           (cd desktop/windows && zip -q9 "../../shear-line-v${GAME_VERSION}-windows.zip" ShearLine.exe)
           (cd desktop/linux && zip -q9 "../../shear-line-v${GAME_VERSION}-linux.zip" ShearLine.x86_64)
-          # site/ holds only the web export at this point (the classic version joins it later).
-          (cd site && zip -q9r "../shear-line-v${GAME_VERSION}-web.zip" .)
+          # _site/ holds only the web export at this point (the classic version joins it later).
+          (cd _site && zip -q9r "../shear-line-v${GAME_VERSION}-web.zip" .)
           ls -la shear-line-v${GAME_VERSION}-*.zip
 
       # ── The original browser version, in `old/` ──
@@ -182,16 +184,16 @@ jobs:
       - name: Assemble the site
         run: |
           set -euo pipefail
-          mkdir -p site/classic
-          cp -r old/dist/. site/classic/
-          cp src/web/CNAME src/web/sw.js site/
-          test -f site/classic/index.html
-          test -f site/classic/sw.js
-          du -sh site site/classic
+          mkdir -p _site/classic
+          cp -r old/dist/. _site/classic/
+          cp src/web/CNAME src/web/sw.js _site/
+          test -f _site/classic/index.html
+          test -f _site/classic/sw.js
+          du -sh _site _site/classic
 
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: ./site
+          path: ./_site
 
       - uses: actions/upload-artifact@v4
         with:
