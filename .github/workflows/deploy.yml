@@ -44,23 +44,24 @@ jobs:
     #  does not cross job boundaries, so the version travels as a declared output.
     outputs:
       version: ${{ steps.package.outputs.version }}
+      game_version: ${{ steps.desktop.outputs.version }}
     steps:
       - uses: actions/checkout@v4
 
       # ── The game: the Godot project in `src/` ──
       #
-      # The editor and its web templates are fetched once and cached: the template archive is
-      # over a gigabyte and only the web ones are wanted from it.
-      - name: Restore Godot and its web templates
+      # The editor and its templates are fetched once and cached: the template archive is over a
+      # gigabyte and only the web, Windows and Linux ones are wanted from it.
+      - name: Restore Godot and its export templates
         id: godot-cache
         uses: actions/cache@v4
         with:
           path: |
             ~/godot
             ~/.local/share/godot/export_templates
-          key: godot-${{ env.GODOT_VERSION }}-web
+          key: godot-${{ env.GODOT_VERSION }}-web-windows-linux
 
-      - name: Fetch Godot and its web templates
+      - name: Fetch Godot and its export templates
         if: steps.godot-cache.outputs.cache-hit != 'true'
         run: |
           set -euo pipefail
@@ -70,7 +71,8 @@ jobs:
           curl -fsSL "$BASE/Godot_v${GODOT_VERSION}_linux.x86_64.zip" -o /tmp/godot.zip
           unzip -q /tmp/godot.zip -d ~/godot
           curl -fsSL "$BASE/Godot_v${GODOT_VERSION}_export_templates.tpz" -o /tmp/templates.tpz
-          unzip -q -j /tmp/templates.tpz 'templates/web_*' 'templates/version.txt' -d "$TEMPLATES"
+          unzip -q -j /tmp/templates.tpz 'templates/web_*' 'templates/windows_*_x86_64*' \
+            'templates/linux_*.x86_64' 'templates/version.txt' -d "$TEMPLATES"
           rm /tmp/godot.zip /tmp/templates.tpz
 
       # What is deployed is what was tested: the rules against their reference vectors, every
@@ -102,6 +104,29 @@ jobs:
           test -f site/index.js
           test -f site/index.wasm
           test -f site/index.pck
+
+      # The same game for the desktop, one zip each, named for the game's version (config/version
+      # in src/project.godot), plus the web build zipped on its own: what the release carries.
+      - name: Export the game for Windows and Linux
+        id: desktop
+        run: |
+          set -euo pipefail
+          GODOT=~/godot/Godot_v${GODOT_VERSION}_linux.x86_64
+          GAME_VERSION=$(sed -n 's/^config\/version="\(.*\)"$/\1/p' src/project.godot)
+          test -n "$GAME_VERSION"
+          echo "version=$GAME_VERSION" >> "$GITHUB_OUTPUT"
+          mkdir -p desktop/windows desktop/linux
+          "$GODOT" --headless --path src --export-release "Windows Desktop" "$PWD/desktop/windows/ShearLine.exe"
+          "$GODOT" --headless --path src --export-release Linux "$PWD/desktop/linux/ShearLine.x86_64"
+          # Godot exits 0 even when an export fails, so the files are the verdict.
+          test -s desktop/windows/ShearLine.exe
+          test -s desktop/linux/ShearLine.x86_64
+          chmod +x desktop/linux/ShearLine.x86_64
+          (cd desktop/windows && zip -q9 "../../shear-line-v${GAME_VERSION}-windows.zip" ShearLine.exe)
+          (cd desktop/linux && zip -q9 "../../shear-line-v${GAME_VERSION}-linux.zip" ShearLine.x86_64)
+          # site/ holds only the web export at this point (the classic version joins it later).
+          (cd site && zip -q9r "../shear-line-v${GAME_VERSION}-web.zip" .)
+          ls -la shear-line-v${GAME_VERSION}-*.zip
 
       # ── The original browser version, in `old/` ──
       - uses: actions/setup-node@v4
@@ -145,7 +170,7 @@ jobs:
           set -euo pipefail
           VERSION=$(node -p "require('./old/package.json').version")
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
-          (cd old/dist && zip -qr "../../shear-line-v${VERSION}.zip" .)
+          (cd old/dist && zip -qr "../../shear-line-classic-v${VERSION}.zip" .)
           ls -la shear-line-*.zip
 
       # ── The site ──
@@ -207,15 +232,19 @@ jobs:
       - name: Update the rolling release
         env:
           GH_TOKEN: ${{ github.token }}
-          VERSION: ${{ needs.build.outputs.version }}
+          VERSION: ${{ needs.build.outputs.game_version }}
         run: |
           set -euo pipefail
           {
             echo 'SHEAR LINE, from the latest commit on `main`.'
             echo
-            echo 'Play it in the browser at **https://lockpick.fun**. The zip below is the classic'
-            echo 'browser version (also at https://lockpick.fun/classic/): unpack it and open'
-            echo '`index.html`. It needs no server, no install and no network.'
+            echo 'Play it in the browser at **https://lockpick.fun**, or download it:'
+            echo
+            echo "- **Windows:** \`shear-line-v${VERSION}-windows.zip\`: unzip and run \`ShearLine.exe\`."
+            echo "- **Linux:** \`shear-line-v${VERSION}-linux.zip\`: unzip and run \`./ShearLine.x86_64\`."
+            echo "- **Web:** \`shear-line-v${VERSION}-web.zip\`: the browser build, to serve from any web server."
+            echo '- **Classic:** `shear-line-classic-v*.zip`: the original browser version (also at'
+            echo '  https://lockpick.fun/classic/). Unpack it and open `index.html`: no server, no install.'
             echo
             echo 'This release is replaced on every push. For a build that will not move under you,'
             echo 'use a tagged version.'
